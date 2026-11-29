@@ -3,7 +3,7 @@
 scripts/make_abac_sak_input.py
 ────────────────────────────────
 Writes an ABAC_Sak `input.json` (the file access_control/input.py consumes)
-from plain CLI flags, so shell scripts (see core_scale_bench.sh) don't have
+from plain CLI flags, so the shell scripts in experiments/ don't have
 to hand-build JSON arrays in bash. Every attribute uses a uniform ("U")
 value distribution and zero wildcard stars (global_stars=0) -- deterministic,
 fully-concrete rules -- and deny_rules_count is always 0, since PolTree

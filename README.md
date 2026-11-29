@@ -162,7 +162,7 @@ RESULTS_DIR=~/out ~/facet-experiments/experiments/policy_scale_bench.sh
 | `ERROR: release binaries not found` | `cargo build --release` not run, or set `CORE_BENCH` to the binary |
 | `ERROR: ABAC_Sak checkout not found` | MuSimA is not a sibling directory; pass `--abac-sak-dir /path/to/ABAC_Sak` |
 | `uv: command not found` | install `uv`, or run MuSimA's scripts with your own Python environment |
-| A sweep is killed partway | the Big Data configuration needs a few GB; the scripts set `ulimit -v` as a guard |
+| A sweep is killed partway | the Large configuration needs a few GB; the scripts set `ulimit -v` as a guard |
 
 ## Experiments
 
@@ -182,14 +182,22 @@ seeds, each with a freshly generated dataset; reported values are means.
 ### Configurations
 
 Three fixed configurations of increasing size, used by the attribute, entity
-and concurrency sweeps. The names match Table I of the paper and are the keys
-used in the `preset` / `size` column of the result CSVs.
+and concurrency sweeps. The policy-scaling and entity-combination sweeps hold
+`medium` fixed. The names match Table I of the paper and are the keys used in
+the `preset` / `size` column of the result CSVs.
 
-| Configuration | Entities | Policies | Attributes | Cardinality |
-|---|---|---|---|---|
-| `medium` | 250 | 10 | 3 | 3 |
-| `large` | 2,500 | 100 | 10 | 5 |
-| `bigdata` | 100,000 | 100 | 50 | 32 |
+| Parameter | `small` | `medium` | `large` |
+|---|---|---|---|
+| Subjects | 50 | 500 | 20,000 |
+| Objects | 200 | 2,000 | 80,000 |
+| Total entities | 250 | 2,500 | 100,000 |
+| Policies | 10 | 100 | 100 |
+| Attributes per entity | 3 | 10 | 50 |
+| Attribute-value cardinality | 3 | 5 | 32 |
+| Environment instances | 5 | 20 | 1,000 |
+| Environment attributes | 2 | 2 | 2 |
+| Environment attribute-value cardinality | 2 | 2 | 2 |
+| Wildcard probability | 0.1 | 0.1 | 0.1 |
 
 Where a sweep varies one of these parameters, it overrides that configuration's
 own value and holds the rest fixed.

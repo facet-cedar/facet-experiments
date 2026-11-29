@@ -9,7 +9,7 @@
 #   Figure 8     Concurrency scaling   concurrency_scale_bench.sh
 #
 # See README.md for setup and for the environment variables that locate the
-# cedar-agent and ABAC_Sak checkouts.
+# core_bench binary and the ABAC_Sak checkout.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 

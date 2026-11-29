@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Entities x Policies combination benchmark for the in-process
-# stateless-vs-poltree comparison (src/bin/core_bench.rs), for
+# default-evaluator-vs-FACET comparison (src/main.rs), for
 # results-table / paper use ("family of curves": one line per policy
 # count, x-axis = entity count).
 #
 # X-axis: |U|+|O| (total entities) over {5K, 20K, 50K, 100K, 200K}, split
 # 1:5 subjects:total (matching the existing entity-scaling convention).
 # Lines: |P| (policy count) in {10, 30, 100} -- the first three points of
-# the policy-scaling sweep (low, mid, and the Large baseline itself).
-# Everything else held at the Large preset from BENCHMARKING.md: 10
+# the policy-scaling sweep (low, mid, and the Medium baseline itself).
+# Everything else held at the Medium preset (README.md, Configurations): 10
 # attributes/entity (cardinality 5, applied uniformly), 20 environment
 # instances (2 context attributes, cardinality 2 each), wildcard_prob=0.1.
 #
 # This experiment only cares about PolTree build cost (build_mean_ms etc),
 # not query throughput/latency -- so core_bench runs with --build-only,
-# which skips constructing the stateless authorizer, the backend-parity
+# which skips constructing the default evaluator, the backend-parity
 # check, and both query benchmark loops entirely. The generated request
 # corpus is shrunk to a nominal size since core_bench never reads it in
 # this mode.
@@ -36,7 +36,7 @@ CORE_BENCH="${CORE_BENCH:-$REPO_ROOT/target/release/core_bench}"
 
 # Safety net: cap virtual memory and disable core dumps. Worst case here is
 # 200K entities x 10 attrs = 2,000,000 entity-attribute pairs, well under
-# the already-validated Big Data preset's 5,000,000-pair / 1.91GB peak -- 4GB
+# the already-validated Large preset's 5,000,000-pair / 1.91GB peak -- 4GB
 # is generous headroom.
 ulimit -v 4000000
 ulimit -c 0
@@ -52,7 +52,7 @@ ABAC_SAK_TMP="abac_sak_entpol_tmp"
 QUICK=0
 SEED=1
 
-# Large preset baseline (BENCHMARKING.md), held fixed throughout.
+# Medium preset baseline (README.md, Configurations), held fixed throughout.
 ATTRS=10
 ATTR_AV=5
 ENV_SIZE=20

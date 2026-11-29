@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Entities x Attribute-Value-cardinality combination benchmark for the
-# in-process stateless-vs-poltree comparison (src/bin/core_bench.rs), for
+# in-process default-evaluator-vs-FACET comparison (src/main.rs), for
 # results-table / paper use ("family of curves": one line per AV
 # cardinality, x-axis = entity count).
 #
 # X-axis: |U|+|O| (total entities) over {5K, 20K, 50K, 100K, 200K}, split
 # 1:5 subjects:total (matching the existing entity-scaling convention).
 # Lines: |AV| (attribute-value cardinality, applied uniformly to every
-# subject/object attribute) in {4, 8, 16} -- close to Large's own baseline
-# (5) at the low end, doubling up to 16. Everything else held at the Large
-# preset from BENCHMARKING.md: 100 policies, 10 attributes/entity, 20
+# subject/object attribute) in {4, 8, 16} -- close to Medium's own baseline
+# (5) at the low end, doubling up to 16. Everything else held at the Medium
+# preset (README.md, Configurations): 100 policies, 10 attributes/entity, 20
 # environment instances (2 context attributes, cardinality 2 each),
 # wildcard_prob=0.1.
 #
 # This experiment only cares about PolTree build cost (build_mean_ms etc),
 # not query throughput/latency -- so core_bench runs with --build-only,
-# which skips constructing the stateless authorizer, the backend-parity
+# which skips constructing the default evaluator, the backend-parity
 # check, and both query benchmark loops entirely. The generated request
 # corpus is shrunk to a nominal size since core_bench never reads it in
 # this mode.
@@ -42,7 +42,7 @@ CORE_BENCH="${CORE_BENCH:-$REPO_ROOT/target/release/core_bench}"
 # 200K entities x 10 attrs = 2,000,000 entity-attribute pairs (AV
 # cardinality doesn't change entity-attribute pair count, just the size of
 # the value domain each attribute draws from), well under the
-# already-validated Big Data preset's 5,000,000-pair / 1.91GB peak.
+# already-validated Large preset's 5,000,000-pair / 1.91GB peak.
 ulimit -v 4000000
 ulimit -c 0
 
@@ -57,7 +57,7 @@ ABAC_SAK_TMP="abac_sak_entav_tmp"
 QUICK=0
 SEED=1
 
-# Large preset baseline (BENCHMARKING.md), held fixed throughout.
+# Medium preset baseline (README.md, Configurations), held fixed throughout.
 POLICIES=100
 ATTRS=10
 ENV_SIZE=20

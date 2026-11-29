@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Entity scaling x {Medium, Large, Big Data} preset benchmark for the
-# in-process stateless-vs-poltree comparison (src/bin/core_bench.rs), for
+# Entity scaling x {Small, Medium, Large} preset benchmark for the
+# in-process default-evaluator-vs-FACET comparison (src/main.rs), for
 # results-table / paper use ("family of curves": one line per preset,
 # x-axis = entity count).
 #
 # X-axis: |U|+|O| (total entities) over {5K, 20K, 50K, 100K, 200K}, split
 # 1:5 subjects:total (matching the existing entity-scaling convention).
-# Lines: the Medium/Large/Big Data presets from BENCHMARKING.md, each holding
+# Lines: the Small/Medium/Large presets (README.md, Configurations), each holding
 # its OWN policies/attrs/AV-cardinality/env-size fixed while entities is
 # overridden to the swept x-axis value:
-#   Medium:  10 policies,  3 attrs, AV=3,  env_size=5
-#   Large: 100 policies, 10 attrs, AV=5,  env_size=20
-#   Big Data:  100 policies, 30 attrs (overridden from Big Data's own 50 -- see
+#   Small:  10 policies,  3 attrs, AV=3,  env_size=5
+#   Medium: 100 policies, 10 attrs, AV=5,  env_size=20
+#   Large:  100 policies, 30 attrs (overridden from Large's own 50 -- see
 #           below), AV=32, env_size=1000
 # Env attrs=2, env values=2,2, wildcard_prob=0.1 fixed throughout.
 #
-# Big Data's attrs is deliberately capped at 30 here (not its own preset value
+# Large's attrs is deliberately capped at 30 here (not its own preset value
 # of 50): the worst point in this sweep is 200K entities x attrs, and
 # 200K x 30 = 6,000,000 entity-attribute pairs matches what the
 # Entities x Attributes combination experiment already validated as safe;
@@ -37,7 +37,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORE_BENCH="${CORE_BENCH:-$REPO_ROOT/target/release/core_bench}"
 
-# Safety net: cap virtual memory and disable core dumps. Worst case (Big Data
+# Safety net: cap virtual memory and disable core dumps. Worst case (Large
 # line, 200K entities x 30 attrs = 6,000,000 entity-attribute pairs) matches
 # the already-validated Entities x Attributes combination experiment; 6GB
 # gives a bit more headroom than that build-only script since this one also
@@ -46,7 +46,7 @@ ulimit -v 6000000
 ulimit -c 0
 
 ENTITY_TOTALS=(5000 20000 50000 100000 200000)
-PRESETS=(medium large bigdata)
+PRESETS=(small medium large)
 REPEATS=3
 THREADS=16
 ITERATIONS=20000
@@ -59,13 +59,13 @@ ABAC_SAK_DIR="${ABAC_SAK_DIR:-$REPO_ROOT/../ABAC_Sak}"
 ABAC_SAK_TMP="abac_sak_entpreset_tmp"
 QUICK=0
 
-# Per-preset fixed shape (BENCHMARKING.md), except Big Data's attrs (see
+# Per-preset fixed shape (README.md, Configurations), except Large's attrs (see
 # header comment above). Entities is NOT included here -- it's the x-axis,
 # overridden per iteration below.
-declare -A POLICIES=( [medium]=10  [large]=100  [bigdata]=100  )
-declare -A ATTRS=(    [medium]=3   [large]=10   [bigdata]=30   )
-declare -A ATTR_AV=(  [medium]=3   [large]=5    [bigdata]=32   )
-declare -A ENV_SIZE=( [medium]=5   [large]=20   [bigdata]=1000 )
+declare -A POLICIES=( [small]=10  [medium]=100  [large]=100  )
+declare -A ATTRS=(    [small]=3   [medium]=10   [large]=30   )
+declare -A ATTR_AV=(  [small]=3   [medium]=5    [large]=32   )
+declare -A ENV_SIZE=( [small]=5   [medium]=20   [large]=1000 )
 
 ENV_ATTRS=2
 ENV_VALUES="2,2"
@@ -85,7 +85,7 @@ Usage: ./experiments/entity_preset_scale_bench.sh [options]
   --quick                   2 entity totals x 1 seed smoke test
 
 Sweeps total entities over {5K, 20K, 50K, 100K, 200K} at each of the
-Medium/Large/Big Data preset shapes (Big Data's attrs capped at 30 -- see header
+Small/Medium/Large preset shapes (Large's attrs capped at 30 -- see header
 comment), repeated across --repeats seeds. Full benchmark mode (build +
 query throughput/latency for both backends), not build-only.
 USAGE
