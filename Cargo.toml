@@ -1,0 +1,23 @@
+[package]
+name = "core_bench"
+version = "0.1.0"
+edition = "2021"
+description = "In-process benchmark comparing Cedar's default evaluator against FACET's cached policy-tree evaluator"
+
+[[bin]]
+name = "core_bench"
+path = "src/main.rs"
+
+[dependencies]
+# The Cedar fork carrying the policy tree and cached evaluator. Cargo fetches
+# this automatically; no manual clone is needed.
+cedar-policy      = { git = "https://github.com/facet-cedar/cedar.git", branch = "poltree" }
+cedar-policy-core = { git = "https://github.com/facet-cedar/cedar.git", branch = "poltree" }
+clap         = { version = "4.2.5", features = ["derive"] }
+serde        = { version = "1.0.160", features = ["derive"] }
+serde_json   = "1.0.96"
+
+# Matches cedar-agent's release profile, so measurements are comparable.
+[profile.release]
+opt-level = 3
+lto       = "thin"
