@@ -16,7 +16,7 @@ use serde_json::Value;
 #[derive(Parser, Debug)]
 #[command(
     name = "core_bench",
-    about = "Benchmark Cedar stateless vs poltree evaluation in-process"
+    about = "Benchmark Cedar's default evaluator vs FACET in-process"
 )]
 struct Cli {
     #[arg(long, default_value = "bench_data")]
@@ -49,8 +49,8 @@ struct Cli {
     #[arg(long)]
     csv_header: bool,
 
-    /// Only measure PolTree build cost -- skip constructing the stateless
-    /// authorizer, the backend-parity check, and both query benchmark loops
+    /// Only measure PolTree build cost -- skip constructing the default
+    /// evaluator, the backend-parity check, and both query benchmark loops
     /// entirely. For sweeps that only care about build_mean_ms/build_min_ms/
     /// build_max_ms (e.g. a family-of-curves build-time-vs-entities plot)
     /// and want to avoid the wall-clock cost of also running --iterations

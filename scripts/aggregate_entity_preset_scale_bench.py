@@ -21,7 +21,7 @@ from pathlib import Path
 # `entities` comes from core_bench's own CSV header, already present in the
 # raw file -- not redeclared here.
 GROUP_COLUMNS = ["preset", "entities"]
-PRESET_ORDER = {"medium": 0, "large": 1, "bigdata": 2}
+PRESET_ORDER = {"small": 0, "medium": 1, "large": 2}
 
 
 def main():

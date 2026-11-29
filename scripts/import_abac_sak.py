@@ -3,10 +3,9 @@
 scripts/import_abac_sak.py
 ───────────────────────────
 Converts an ABAC_Sak-generated dataset (outputs/output.json from
-https://github.com/.../ABAC_Sak's access_control/gen.py) into cedar-agent's
-bench_data/ format (entities.json, policies.json, requests.jsonl,
-metadata.json), so ABAC_Sak's synthetic ABAC generator can be used in place
-of src/bench_dataset.rs's own generator.
+https://github.com/.../ABAC_Sak's access_control/gen.py) into the
+bench_data/ format that core_bench reads with --data-dir (entities.json,
+policies.json, requests.jsonl, metadata.json).
 
 Mapping (see ABAC_Sak's own NIST-ABAC formalism vs. Cedar's request model):
   S_i (subjects)      -> Cedar `Subject` entities, attrs SA_1..SA_n
@@ -169,7 +168,7 @@ def rule_matches(rule_str: str, subject_id: str, object_id: str, env_id: str, da
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--abac-sak-output", required=True, help="Path to ABAC_Sak's outputs/output.json")
-    ap.add_argument("--out", default="bench_data", help="cedar-agent bench_data output directory")
+    ap.add_argument("--out", default="bench_data", help="Output directory, read by core_bench --data-dir")
     ap.add_argument("--requests", type=int, default=25_000, help="Number of requests to sample")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument(
@@ -227,7 +226,7 @@ def main():
     # The empirical allow_ratio below is a purely informational stat for
     # metadata.json (never read by core_bench or any experiment script) --
     # computing it exactly costs O(requests * len(permit_rules)) rule checks.
-    # At high policy counts (e.g. the Large preset's 5000 policies) that
+    # At high policy counts (e.g. 5000 policies) that
     # product becomes tens to hundreds of millions of Python-level checks,
     # which is prohibitively slow just to produce a diagnostic number.
     # Cap the number of requests actually checked so the total (checked

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Policy scaling benchmark for the in-process stateless-vs-poltree comparison
-# (src/bin/core_bench.rs), for results-table / paper use.
+# Policy scaling benchmark for the in-process default-evaluator-vs-FACET comparison
+# (src/main.rs), for results-table / paper use.
 #
 # Sweeps |P| (policy count) over {10, 30, 100, 300, 1000} -- a log-evenly-
-# spaced ("1-3-10") progression, capped at a realistic 1000 policies rather
-# than the 100,000-policy extreme core_scale_bench.sh's own policy-scaling
-# experiment goes to -- while holding every other dimension fixed at the
-# Large preset from BENCHMARKING.md: 500 subjects, 2000 objects, 10
+# spaced ("1-3-10") progression, capped at a realistic 1000 policies --
+# while holding every other dimension fixed at the Medium preset
+# (README.md, Configurations): 500 subjects, 2000 objects, 10
 # attributes/entity (cardinality 5 each, applied uniformly), 20 environment
 # instances (2 context attributes, cardinality 2 each), wildcard_prob=0.1.
 #
@@ -26,7 +25,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORE_BENCH="${CORE_BENCH:-$REPO_ROOT/target/release/core_bench}"
 
 # Safety net: cap virtual memory and disable core dumps for every process
-# this script launches. Entity count/attributes stay fixed at Large's small
+# this script launches. Entity count/attributes stay fixed at Medium's small
 # scale (2,500 entities, 10 attrs) throughout this sweep, so this is mostly
 # a habit carried over from the concurrency script rather than an expected
 # necessity here -- but it's a cheap, harmless precaution.
@@ -46,7 +45,7 @@ ABAC_SAK_DIR="${ABAC_SAK_DIR:-$REPO_ROOT/../ABAC_Sak}"
 ABAC_SAK_TMP="abac_sak_policy_tmp"
 QUICK=0
 
-# Large preset baseline (BENCHMARKING.md), held fixed throughout.
+# Medium preset baseline (README.md, Configurations), held fixed throughout.
 SUBJECTS=500
 OBJECTS=2000
 ATTRS=10
@@ -69,7 +68,7 @@ Usage: ./experiments/policy_scale_bench.sh [options]
   --abac-sak-dir DIR        path to the ABAC_Sak checkout (default ../ABAC_Sak)
   --quick                   1 seed / 2 policy counts smoke test
 
-Sweeps |P| over {10, 30, 100, 300, 1000} at the Large preset's fixed
+Sweeps |P| over {10, 30, 100, 300, 1000} at the Medium preset's fixed
 subject/object/attribute/environment shape, repeated across --repeats seeds.
 USAGE
 }

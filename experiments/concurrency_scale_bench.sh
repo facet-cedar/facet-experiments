@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Concurrency scaling benchmark for the in-process stateless-vs-poltree
-# comparison (src/bin/core_bench.rs), for results-table / paper use.
+# Concurrency scaling benchmark for the in-process default-evaluator-vs-FACET
+# comparison (src/main.rs), for results-table / paper use.
 #
-# Unlike core_scale_bench.sh (which varies dataset shape at a fixed thread
-# count), this script fixes THREE dataset presets -- Medium, Large, Big Data,
-# taken verbatim from the table in BENCHMARKING.md -- and, for each, sweeps
+# This script fixes THREE dataset presets -- Small, Medium, Large, taken
+# verbatim from the Configurations table in README.md -- and, for each, sweeps
 # --threads over {1, 2, 4, 8, 16} while holding the dataset fixed. Every
 # (size, thread) point is repeated across --repeats independent seeds
 # (default 3), regenerating the dataset once per (size, seed) pair and
@@ -13,8 +12,8 @@
 # flag does.
 #
 # Dataset generation is the same ABAC_Sak -> scripts/import_abac_sak.py
-# pipeline used by core_scale_bench.sh; see that script's header comment
-# and scripts/import_abac_sak.py's module docstring for the full mapping
+# pipeline used by every script in experiments/; see
+# scripts/import_abac_sak.py's module docstring for the full mapping
 # and design rationale (uniform attribute-value cardinality, no deny
 # rules, wildcard_prob applied via --wildcard-prob, etc).
 #
@@ -43,11 +42,9 @@ CORE_BENCH="${CORE_BENCH:-$REPO_ROOT/target/release/core_bench}"
 # Safety net: cap virtual memory and disable core dumps for every process
 # this script launches (Python generation steps and core_bench alike --
 # ulimit is inherited by child processes). 6GB is generous headroom above
-# the Big Data preset's measured ~1.9GB peak, but low enough that a runaway
+# the Large preset's measured ~1.9GB peak, but low enough that a runaway
 # allocation aborts cleanly instead of exhausting system RAM/swap and
-# crashing the whole machine (see BENCHMARKING.md's Big Data preset sizing --
-# it was cut from 500K to 100K entities after exactly that happened during
-# development). Core dumps are disabled so a crash doesn't also fill disk
+# crashing the whole machine. Core dumps are disabled so a crash doesn't also fill disk
 # with multi-GB dump files.
 ulimit -v 6000000
 ulimit -c 0
@@ -64,15 +61,15 @@ ABAC_SAK_DIR="${ABAC_SAK_DIR:-$REPO_ROOT/../ABAC_Sak}"
 ABAC_SAK_TMP="abac_sak_concurrency_tmp"
 QUICK=0
 
-# Medium / Large / Big Data presets, matching the table in BENCHMARKING.md.
+# Small / Medium / Large presets, matching the Configurations table in README.md.
 # Columns: subjects objects policies attrs attr_values env_size
-SIZE_NAMES=(medium large bigdata)
-declare -A SUBJECTS=( [medium]=50    [large]=500  [bigdata]=20000  )
-declare -A OBJECTS=(  [medium]=200   [large]=2000 [bigdata]=80000  )
-declare -A POLICIES=( [medium]=10    [large]=100  [bigdata]=100    )
-declare -A ATTRS=(    [medium]=3     [large]=10   [bigdata]=50     )
-declare -A ATTR_AV=(  [medium]=3     [large]=5    [bigdata]=32     )
-declare -A ENV_SIZE=( [medium]=5     [large]=20   [bigdata]=1000   )
+SIZE_NAMES=(small medium large)
+declare -A SUBJECTS=( [small]=50    [medium]=500  [large]=20000  )
+declare -A OBJECTS=(  [small]=200   [medium]=2000 [large]=80000  )
+declare -A POLICIES=( [small]=10    [medium]=100  [large]=100    )
+declare -A ATTRS=(    [small]=3     [medium]=10   [large]=50     )
+declare -A ATTR_AV=(  [small]=3     [medium]=5    [large]=32     )
+declare -A ENV_SIZE=( [small]=5     [medium]=20   [large]=1000   )
 
 # Context dimension: fixed across every size (never swept here).
 ENV_ATTRS=2
@@ -92,8 +89,8 @@ Usage: ./experiments/concurrency_scale_bench.sh [options]
   --abac-sak-dir DIR               path to the ABAC_Sak checkout (default ../ABAC_Sak)
   --quick                          small/1-seed/2-thread-value smoke test
 
-Sweeps --threads over {1,2,4,8,16} at three fixed dataset presets (Medium,
-Large, Big Data -- see BENCHMARKING.md), repeated across --repeats seeds.
+Sweeps --threads over {1,2,4,8,16} at three fixed dataset presets (Small,
+Medium, Large -- see README.md, Configurations), repeated across --repeats seeds.
 USAGE
 }
 
@@ -124,7 +121,7 @@ if [[ ! -d "$ABAC_SAK_DIR" ]]; then
 fi
 
 if [[ "$QUICK" -eq 1 ]]; then
-    SIZE_NAMES=(medium)
+    SIZE_NAMES=(small)
     THREADS_LIST=(1 4)
     REPEATS=1
     ITERATIONS=2000

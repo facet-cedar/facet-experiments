@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
-# Attribute-count scaling x {Medium, Large, Big Data} preset benchmark for the
-# in-process default-evaluator-vs-FACET comparison (src/bin/core_bench.rs),
+# Attribute-count scaling x {Small, Medium, Large} preset benchmark for the
+# in-process default-evaluator-vs-FACET comparison (src/main.rs),
 # for results-table / paper use ("family of curves": one panel per preset,
 # x-axis = attributes per subject/object entity).
 #
-# X-axis: |A| over {10, 20, 30, 40, 50} -- the same range as the existing
-# Large-only attribute_scale_bench.sh, so the Large panel here is directly
-# comparable with that experiment.
-# Panels: the Medium/Large/Big Data presets from BENCHMARKING.md, each held at
+# X-axis: |A| over {10, 20, 30, 40, 50}.
+# Panels: the Small/Medium/Large presets (README.md, Configurations), each held at
 # its OWN fixed entity count/shape. |A| is the x-axis and therefore OVERRIDES
-# each preset's own attribute count (Medium's 3, Large's 10, Big Data's 50):
-#   Medium:  250 entities (50+200),      10 policies,  AV=3,  env_size=5
-#   Large: 2,500 entities (500+2000),  100 policies, AV=5,  env_size=20
-#   Big Data:  100,000 entities (20K+80K), 100 policies, AV=32, env_size=1000
+# each preset's own attribute count (Small's 3, Medium's 10, Large's 50):
+#   Small:  250 entities (50+200),      10 policies,  AV=3,  env_size=5
+#   Medium: 2,500 entities (500+2000),  100 policies, AV=5,  env_size=20
+#   Large:  100,000 entities (20K+80K), 100 policies, AV=32, env_size=1000
 # Env attrs=2, env values=2,2, wildcard_prob=0.1 fixed throughout.
 #
 # attr_av is applied UNIFORMLY to every subject/object attribute regardless
 # of how many attributes there are (matches the cited paper's own |AV|
-# methodology, and matches attribute_scale_bench.sh).
+# methodology).
 #
 # Every (preset, attrs) point is repeated across --repeats independent seeds
 # (default 3), each with its own freshly-generated ABAC_Sak dataset.
@@ -32,14 +30,14 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORE_BENCH="${CORE_BENCH:-$REPO_ROOT/target/release/core_bench}"
 
-# Safety net: cap virtual memory and disable core dumps. Worst case (Big Data
+# Safety net: cap virtual memory and disable core dumps. Worst case (Large
 # panel, 100K entities x 50 attrs = 5,000,000 entity-attribute pairs) is
-# exactly the already-validated Big Data preset config -- 4GB is generous.
+# exactly the already-validated Large preset config -- 4GB is generous.
 ulimit -v 4000000
 ulimit -c 0
 
 ATTR_COUNTS=(10 20 30 40 50)
-PRESETS=(medium large bigdata)
+PRESETS=(small medium large)
 REPEATS=3
 THREADS=16
 ITERATIONS=20000
@@ -52,13 +50,13 @@ ABAC_SAK_DIR="${ABAC_SAK_DIR:-$REPO_ROOT/../ABAC_Sak}"
 ABAC_SAK_TMP="abac_sak_attrpreset_tmp"
 QUICK=0
 
-# Per-preset fixed shape (BENCHMARKING.md). ATTRS is NOT included here --
+# Per-preset fixed shape (README.md, Configurations). ATTRS is NOT included here --
 # it is the x-axis, overridden per iteration below.
-declare -A SUBJECTS=( [medium]=50    [large]=500  [bigdata]=20000  )
-declare -A OBJECTS=(  [medium]=200   [large]=2000 [bigdata]=80000  )
-declare -A POLICIES=( [medium]=10    [large]=100  [bigdata]=100    )
-declare -A ATTR_AV=(  [medium]=3     [large]=5    [bigdata]=32     )
-declare -A ENV_SIZE=( [medium]=5     [large]=20   [bigdata]=1000   )
+declare -A SUBJECTS=( [small]=50    [medium]=500  [large]=20000  )
+declare -A OBJECTS=(  [small]=200   [medium]=2000 [large]=80000  )
+declare -A POLICIES=( [small]=10    [medium]=100  [large]=100    )
+declare -A ATTR_AV=(  [small]=3     [medium]=5    [large]=32     )
+declare -A ENV_SIZE=( [small]=5     [medium]=20   [large]=1000   )
 
 ENV_ATTRS=2
 ENV_VALUES="2,2"
@@ -75,10 +73,10 @@ Usage: ./experiments/attribute_preset_scale_bench.sh [options]
   --requests N             size of the generated request corpus per run (default 25000)
   --results-dir DIR        output directory (default <repo>/results)
   --abac-sak-dir DIR        path to the ABAC_Sak checkout (default ../ABAC_Sak)
-  --presets "a b c"        subset of presets to run (default "medium large bigdata")
+  --presets "a b c"        subset of presets to run (default "small medium large")
   --quick                   2 attr counts x 1 seed x small preset smoke test
 
-Sweeps |A| over {10, 20, 30, 40, 50} at each of the Medium/Large/Big Data preset
+Sweeps |A| over {10, 20, 30, 40, 50} at each of the Small/Medium/Large preset
 shapes (each held at its own fixed entity count), repeated across --repeats
 seeds. Full benchmark mode (build + query throughput/latency for both backends).
 USAGE
@@ -113,7 +111,7 @@ fi
 
 if [[ "$QUICK" -eq 1 ]]; then
     ATTR_COUNTS=(10 30)
-    PRESETS=(medium)
+    PRESETS=(small)
     REPEATS=1
     ITERATIONS=2000
     REQUESTS=2000
