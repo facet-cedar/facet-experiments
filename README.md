@@ -106,9 +106,9 @@ generation, conversion, the binary and the aggregators all work.
 ```
 
 Each sweep runs and is aggregated in turn. Expect this to take a while: every
-point is repeated over 3 seeds with a freshly generated dataset, and the Big
-Data configuration (100,000 entities) dominates the total - a single build
-there takes seconds and is repeated 3 times per point.
+point is repeated over 3 seeds with a freshly generated dataset, and the Large
+configuration (100,000 entities) dominates the total - a single build there
+takes seconds and is repeated 3 times per point.
 
 **A subset:**
 
@@ -147,6 +147,26 @@ python3 scripts/aggregate_concurrency_bench.py results/concurrency_scale_bench.c
 Every script takes `--quick` for a smoke test and `--help` for its full flag
 list, including `--repeats` (seeds per point), `--threads`, `--iterations`
 and `--results-dir`.
+
+**Decision check.** Before it times anything, `core_bench` sends every request
+in the corpus to both Cedar's default evaluator and FACET, in parallel over
+`--threads`, and compares the results. The run stops with an error if a
+decision differs, or if FACET allows a request but its determining policies
+are empty or not a subset of Cedar's. FACET's walk stops at the first leaf that
+allows, so its set can be smaller than Cedar's, but never larger. The counts
+(requests checked, Cedar Allow and Deny, failures) are printed with the
+report; in `--csv` mode they go to stderr, so the CSV row is unchanged.
+
+To run only this check on a dataset, without the build timing and the
+benchmark loops:
+
+```bash
+./target/release/core_bench --data-dir bench_data --verify-only
+./target/release/core_bench --data-dir bench_data --verify-only --csv-header
+./target/release/core_bench --data-dir bench_data --verify-only --csv
+```
+
+With `--verify-only`, the exit status is 1 if any request fails the check.
 
 **Running from anywhere.** The scripts resolve their own location, so they
 work from any working directory:

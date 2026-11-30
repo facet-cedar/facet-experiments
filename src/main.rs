@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -57,6 +58,13 @@ struct Cli {
     /// requests through both backends at every sweep point.
     #[arg(long)]
     build_only: bool,
+
+    /// Only run the decision check: send every request in the corpus to both
+    /// evaluators (in parallel over --threads) and compare them. Skips the PolTree
+    /// build timing and both query benchmark loops. Exits with status 1 if
+    /// any request fails the check.
+    #[arg(long, conflicts_with = "build_only")]
+    verify_only: bool,
 }
 
 const CSV_HEADER: &str = "policies,requests,entities,threads,iterations,warmup_requests,\
@@ -69,6 +77,10 @@ latency_speedup,throughput_speedup";
 /// build-cost columns, none of the query benchmark columns.
 const BUILD_ONLY_CSV_HEADER: &str = "policies,requests,entities,\
 build_trials,build_mean_ms,build_min_ms,build_max_ms,residual_policies,total_policies";
+
+/// Header for `--verify-only --csv` output.
+const VERIFY_CSV_HEADER: &str = "policies,requests,entities,checked,cedar_allow,cedar_deny,\
+decision_mismatches,reason_not_subset";
 
 #[derive(Debug, Deserialize)]
 struct PolicyEntry {
@@ -161,7 +173,14 @@ fn main() {
     let cli = Cli::parse();
 
     if cli.csv_header {
-        println!("{}", if cli.build_only { BUILD_ONLY_CSV_HEADER } else { CSV_HEADER });
+        let header = if cli.build_only {
+            BUILD_ONLY_CSV_HEADER
+        } else if cli.verify_only {
+            VERIFY_CSV_HEADER
+        } else {
+            CSV_HEADER
+        };
+        println!("{header}");
         return;
     }
 
@@ -190,9 +209,8 @@ fn main() {
     );
     let entity_count = entities.iter().count();
 
-    let build_stats = measure_poltree_build(&policy_set, &entities, cli.build_trials.max(1));
-
     if cli.build_only {
+        let build_stats = measure_poltree_build(&policy_set, &entities, cli.build_trials.max(1));
         if cli.csv {
             print_build_only_csv_row(policy_count, requests_json.len(), entity_count, &build_stats);
         } else {
@@ -200,6 +218,12 @@ fn main() {
         }
         return;
     }
+
+    let build_stats = if cli.verify_only {
+        None
+    } else {
+        Some(measure_poltree_build(&policy_set, &entities, cli.build_trials.max(1)))
+    };
 
     let requests = Arc::new(
         requests_json
@@ -226,13 +250,49 @@ fn main() {
         .unwrap_or_else(|err| panic!("failed to build cached authorizer: {err}")),
     );
 
-    verify_backend_parity(
+    let parity = verify_backend_parity(
         &requests,
         &stateless_authorizer,
         &policy_set,
         &entities,
         &cached_authorizer,
+        cli.threads,
     );
+
+    if cli.verify_only {
+        if cli.csv {
+            println!(
+                "{},{},{},{},{},{},{},{}",
+                policy_count,
+                requests.len(),
+                entity_count,
+                parity.checked,
+                parity.cedar_allow,
+                parity.cedar_deny,
+                parity.decision_mismatches,
+                parity.reason_not_subset
+            );
+        } else {
+            print_parity(&parity);
+        }
+        if let Some(example) = &parity.first_failure {
+            eprintln!("first failing request: {example}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    // In --csv mode stdout carries only the CSV row, so the check summary
+    // goes to stderr.
+    if cli.csv {
+        eprintln!("{}", parity.summary_line());
+    } else {
+        print_parity(&parity);
+    }
+    if let Some(example) = &parity.first_failure {
+        panic!("{}\n{example}", parity.summary_line());
+    }
+    let build_stats = build_stats.expect("build stats are measured unless --verify-only");
 
     let stateless_summary = run_benchmark(
         "stateless",
@@ -406,26 +466,119 @@ fn parse_entity_uid(value: Option<&Value>, field_name: &str) -> Result<EntityUid
     }
 }
 
+/// Result of comparing the two evaluators on every request of the corpus.
+#[derive(Debug, Default)]
+struct ParityStats {
+    checked: usize,
+    /// Decisions of Cedar's default evaluator (the reference).
+    cedar_allow: usize,
+    cedar_deny: usize,
+    /// Requests where FACET's decision differs from Cedar's.
+    decision_mismatches: usize,
+    /// Requests where both evaluators allow, but FACET's determining policies
+    /// are empty or not a subset of Cedar's. FACET's walk stops at the first
+    /// allowing leaf, so its set can be smaller than Cedar's, never larger.
+    reason_not_subset: usize,
+    first_failure: Option<String>,
+}
+
+impl ParityStats {
+    fn merge(&mut self, other: ParityStats) {
+        self.checked += other.checked;
+        self.cedar_allow += other.cedar_allow;
+        self.cedar_deny += other.cedar_deny;
+        self.decision_mismatches += other.decision_mismatches;
+        self.reason_not_subset += other.reason_not_subset;
+        if self.first_failure.is_none() {
+            self.first_failure = other.first_failure;
+        }
+    }
+
+    fn summary_line(&self) -> String {
+        format!(
+            "decision check: checked={} cedar_allow={} cedar_deny={} decision_mismatches={} reason_not_subset={}",
+            self.checked, self.cedar_allow, self.cedar_deny, self.decision_mismatches, self.reason_not_subset
+        )
+    }
+}
+
+/// Send every request to both evaluators, split over `threads` threads, and
+/// compare the decisions and the determining policies.
 fn verify_backend_parity(
     requests: &[Request],
     stateless_authorizer: &Authorizer,
     policy_set: &PolicySet,
     entities: &Entities,
     cached_authorizer: &CachedAuthorizer,
-) {
-    for request in requests.iter().take(128) {
-        let stateless_decision = stateless_authorizer
-            .is_authorized(request, policy_set, entities)
-            .decision();
-        let cached_decision = cached_authorizer.is_authorized(request).decision();
+    threads: usize,
+) -> ParityStats {
+    let threads = threads.max(1).min(requests.len().max(1));
+    let chunk = requests.len().div_ceil(threads);
 
-        if stateless_decision != cached_decision {
-            panic!(
-                "decision mismatch for request {:?}: stateless={:?}, poltree={:?}",
-                request, stateless_decision, cached_decision
-            );
+    thread::scope(|scope| {
+        let handles: Vec<_> = requests
+            .chunks(chunk.max(1))
+            .map(|slice| {
+                scope.spawn(move || {
+                    let mut stats = ParityStats::default();
+                    for request in slice {
+                        let cedar = stateless_authorizer.is_authorized(request, policy_set, entities);
+                        let facet = cached_authorizer.is_authorized(request);
+                        stats.checked += 1;
+                        match cedar.decision() {
+                            Decision::Allow => stats.cedar_allow += 1,
+                            Decision::Deny => stats.cedar_deny += 1,
+                        }
+
+                        let cedar_reason: HashSet<PolicyId> = cedar.diagnostics().reason().cloned().collect();
+                        let facet_reason: HashSet<PolicyId> = facet.diagnostics().reason().cloned().collect();
+                        let failure = if cedar.decision() != facet.decision() {
+                            stats.decision_mismatches += 1;
+                            Some("decision")
+                        } else if facet.decision() == Decision::Allow
+                            && (facet_reason.is_empty() || !facet_reason.is_subset(&cedar_reason))
+                        {
+                            stats.reason_not_subset += 1;
+                            Some("reason")
+                        } else {
+                            None
+                        };
+
+                        if let (Some(kind), None) = (failure, &stats.first_failure) {
+                            stats.first_failure = Some(format!(
+                                "{kind} check failed for {request}: cedar={:?} {:?}, facet={:?} {:?}",
+                                cedar.decision(),
+                                cedar_reason,
+                                facet.decision(),
+                                facet_reason
+                            ));
+                        }
+                    }
+                    stats
+                })
+            })
+            .collect();
+
+        let mut total = ParityStats::default();
+        for handle in handles {
+            total.merge(handle.join().expect("decision check worker panicked"));
         }
-    }
+        total
+    })
+}
+
+fn print_parity(stats: &ParityStats) {
+    println!();
+    println!("=== decision check (every request, Cedar default evaluator vs FACET) ===");
+    println!("requests checked   : {}", stats.checked);
+    println!(
+        "cedar allow / deny : {} / {} ({:.1}% allow)",
+        stats.cedar_allow,
+        stats.cedar_deny,
+        100.0 * stats.cedar_allow as f64 / stats.checked.max(1) as f64
+    );
+    println!("decision mismatches: {}", stats.decision_mismatches);
+    println!("reason not subset  : {}", stats.reason_not_subset);
 }
 
 fn run_benchmark<F>(
