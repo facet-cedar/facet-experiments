@@ -8,6 +8,10 @@ description = "In-process benchmark comparing Cedar's default evaluator against 
 name = "core_bench"
 path = "src/main.rs"
 
+[[bin]]
+name = "drt"
+path = "src/bin/drt.rs"
+
 [dependencies]
 # The Cedar fork carrying the policy tree and cached evaluator. Cargo fetches
 # this automatically; no manual clone is needed.

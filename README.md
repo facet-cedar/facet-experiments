@@ -168,6 +168,23 @@ benchmark loops:
 
 With `--verify-only`, the exit status is 1 if any request fails the check.
 
+**Differential test.** `drt` checks FACET against Cedar on random policy sets
+instead of the benchmark data. Each policy set has one to five policies over
+a small entity store, and every possible request (36 per policy set) is sent
+to both evaluators with the same two checks as above. The policies combine
+`==` and `is` scopes, unconstrained scopes, equality conditions on principal,
+resource and context attributes, an attribute that one principal does not
+have, and residual `forbid` and `!=` policies. The script runs four policy
+shapes over several seeds and prints the totals:
+
+```bash
+./experiments/differential_test.sh            # 4 shapes x 5 seeds x 5,000 policy sets
+./experiments/differential_test.sh --quick    # smoke test
+./target/release/drt 5000 1 --equality-only   # one run
+```
+
+It exits with status 1 if any request fails a check.
+
 **Running from anywhere.** The scripts resolve their own location, so they
 work from any working directory:
 
