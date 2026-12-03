@@ -201,7 +201,7 @@ dependencies = [
 [[package]]
 name = "cedar-policy"
 version = "4.12.0"
-source = "git+https://github.com/facet-cedar/cedar.git?branch=poltree#87c4b5f43a3ecd3448e57348fdeaa2465532acef"
+source = "git+https://github.com/facet-cedar/cedar.git?branch=poltree#bf7b93e56546ffc14259810eaf04de899c1537db"
 dependencies = [
  "cedar-policy-core",
  "cedar-policy-formatter",
@@ -223,7 +223,7 @@ dependencies = [
 [[package]]
 name = "cedar-policy-core"
 version = "4.12.0"
-source = "git+https://github.com/facet-cedar/cedar.git?branch=poltree#87c4b5f43a3ecd3448e57348fdeaa2465532acef"
+source = "git+https://github.com/facet-cedar/cedar.git?branch=poltree#bf7b93e56546ffc14259810eaf04de899c1537db"
 dependencies = [
  "chrono",
  "educe",
@@ -250,7 +250,7 @@ dependencies = [
 [[package]]
 name = "cedar-policy-formatter"
 version = "4.12.0"
-source = "git+https://github.com/facet-cedar/cedar.git?branch=poltree#87c4b5f43a3ecd3448e57348fdeaa2465532acef"
+source = "git+https://github.com/facet-cedar/cedar.git?branch=poltree#bf7b93e56546ffc14259810eaf04de899c1537db"
 dependencies = [
  "cedar-policy-core",
  "itertools 0.15.0",
